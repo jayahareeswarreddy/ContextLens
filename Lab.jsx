@@ -74,6 +74,6 @@ export function Playground({inspect}){
  <div className="columns"><form className="pane" onSubmit={e=>{e.preventDefault();run(cfg)}}>
  <Settings {...{cfg,set,providers}} disabled={result.active}/>
  <p>{cfg.provider==='Ollama'?'Sent to the configured Ollama server.':'Sent to '+cfg.provider+'. Provider charges may apply.'} {cfg.capture?'Text will be stored locally.':'Only metadata is stored.'}</p>
- {result.active?<button type="button" className="primary" onClick={stop}><Square size={14}/> Stop</button>:<button disabled={cfg.provider!=='Ollama'&&!providers.ready.includes(cfg.provider)} className="primary"><Play size={15}/> Run prompt</button>}
+ {result.active?<button key="stop" type="button" className="primary" onClick={stop}><Square size={14}/> Stop</button>:<button key="submit" disabled={cfg.provider!=='Ollama'&&!providers.ready.includes(cfg.provider)} className="primary"><Play size={15}/> Run prompt</button>}
  </form><Result r={result} inspect={inspect}/></div></motion.div>
 }

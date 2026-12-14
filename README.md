@@ -95,3 +95,7 @@ Responses stream into the browser. Trace text capture is off by default. Optiona
 ## Analytics
 
 Filter completed LLM spans by UTC date, agent and model over the last 90 days. Select a daily bar to filter totals and the breakdown. Positive reported costs and explicit known zero costs count toward totals. Unpriced calls are listed separately. Estimates exclude special pricing such as cache discounts. For manual free calls set cost_known=True.
+
+## Compare prompts
+
+Choose Compare, set two prompts and models, and click Run both. Copy A duplicates the configuration into B. Each request streams independently and can be stopped separately. Each response links to its trace. The difference table subtracts A from B. It shows a dash if usage or pricing is missing. The browser retains the submitted text until reload, even with trace capture disabled. Switching tabs does not stop active requests.
