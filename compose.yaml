@@ -6,6 +6,7 @@ services:
       OPENAI_API_KEY:
       GEMINI_API_KEY:
       ANTHROPIC_API_KEY:
+      TOKENGUARD_URL: http://host.docker.internal:8000
       OLLAMA_URL: http://host.docker.internal:11434
       DATABASE_URL: postgresql://lens:local@db/lens
       REDIS_URL: redis://cache:6379/0

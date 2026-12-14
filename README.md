@@ -99,3 +99,17 @@ Filter completed LLM spans by UTC date, agent and model over the last 90 days. S
 ## Compare prompts
 
 Choose Compare, set two prompts and models, and click Run both. Copy A duplicates the configuration into B. Each request streams independently and can be stopped separately. Each response links to its trace. The difference table subtracts A from B. It shows a dash if usage or pricing is missing. The browser retains the submitted text until reload, even with trace capture disabled. Switching tabs does not stop active requests.
+
+## TokenGuard
+
+Run [TokenGuard](https://github.com/jayahareeswarreddy/tokenguard) on localhost:8000 or configure TOKENGUARD_URL before startup. For offline tests run the gateway with TOKENGUARD_FORCE_PROVIDER=mock. Guardrails displays gateway usage and lets you test multiple requests against the same budget. Try max steps 1 and submit twice. Leaving this tab starts a new UI session on return. Existing calls outside this gateway are not intercepted.
+
+For Python agents, call the non-streaming chat endpoint with a stable unique run ID. Include the full tool-call history on every round so TokenGuard can detect loops. Stop on a block (HTTP 409). Configure upstream credentials on TokenGuard itself. ContextLens retains metadata only on this route. Gateway logging is separate.
+
+    from openai import OpenAI
+    import uuid
+    client = OpenAI(base_url="http://127.0.0.1:8765/guard/v1", api_key="unused",
+                    default_headers={"X-ContextLens":"guard"}, max_retries=0)
+    limits = dict(run_id=uuid.uuid4().hex, max_steps=3, max_tokens=4096, max_cost_usd=0.05)
+    client.chat.completions.create(model="mock-small", messages=[{"role":"user","content":"Hello"}],
+                                   extra_body={"tokenguard":limits})

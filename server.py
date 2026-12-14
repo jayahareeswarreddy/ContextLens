@@ -213,6 +213,8 @@ def usage():
         q="SELECT data FROM spans WHERE stamp BETWEEN ? AND ?"
         return aggregate(c.execute(q.replace("?","%s") if pg else q,(time.time()-90*86400,time.time())))
 
+from guard import register_guard
+register_guard(app,Span,save)
 from playground import register
 register(app,Span,save)
 app.mount("/",StaticFiles(directory="dist",html=True))
