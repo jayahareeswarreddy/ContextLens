@@ -45,6 +45,7 @@ class Span(BaseModel):
     stamp: float = Field(default_factory=time.time)
     model: str = ""
     running: bool = False
+    cost_known: bool = False
 
 listeners = set()
 lock = threading.Lock()
@@ -188,5 +189,7 @@ def analyze(query:Query,background:BackgroundTasks):
     background.add_task(inspect_runs,run,query.question)
     return {"run":run}
 
+from playground import register
+register(app,Span,save)
 app.mount("/",StaticFiles(directory="dist",html=True))
 

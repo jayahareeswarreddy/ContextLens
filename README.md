@@ -85,3 +85,9 @@ Instrument real work using the Python context manager. A start event and a compl
         span["output"] = [s for s in ["Express shipping", "Returns"] if "shipping" in s]
 
 The SDK submits data synchronously and propagates errors. Avoid recording sensitive inputs.
+
+## Playground
+
+Open Playground and choose an installed local Ollama model, or set OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY in the server environment and restart. Enter the exact model ID for cloud requests. Local Ollama defaults to http://127.0.0.1:11434 (override OLLAMA_URL). Docker uses host.docker.internal. Only use a trusted local server. Do not expose this app to the network. Each cloud run sends the prompt to the chosen provider and may incur charges.
+
+Responses stream into the browser. Trace text capture is off by default. Optional per-million USD prices estimate input and output costs from reported usage only. Blank means unknown. Stop aborts the browser request but cannot guarantee provider-side cancellation.

@@ -3,6 +3,10 @@ services:
     build: .
     ports: ["127.0.0.1:8765:8765"]
     environment:
+      OPENAI_API_KEY:
+      GEMINI_API_KEY:
+      ANTHROPIC_API_KEY:
+      OLLAMA_URL: http://host.docker.internal:11434
       DATABASE_URL: postgresql://lens:local@db/lens
       REDIS_URL: redis://cache:6379/0
     depends_on:

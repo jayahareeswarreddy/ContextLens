@@ -1,4 +1,4 @@
-﻿import React,{useState as state,useEffect} from 'react'
+import React,{useState as state,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ReactFlow,Background,Controls,useReactFlow} from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -43,7 +43,10 @@ function Refit(){
  },[fitView])
  return null
 }
+import {Playground} from './Lab'
 function App(){
+ const [page,go]=state('Traces')
+ function inspect(runId){open([{run:runId}]);go('Traces')}
  const [live,set]=state([]),[online,connect]=state(false),[id,select]=state(''),[picked,pick]=state(''),[q,search]=state(''),[filter,change]=state('All'),[playing,play]=state(false),[frame,seek]=state(null),[copied,copy]=state(''),[panel,tab]=state('Trace'),[err,error]=state(''),[pending,busy]=state(false)
  const reduced=useReducedMotion()
  const dialog=React.useRef(),query=React.useRef()
@@ -58,7 +61,7 @@ function App(){
    }catch{connect(false)}
   }
   stream.onerror=()=>connect(false)
-  const key=e=>{if(e.key==='/'&&!dialog.current.open&&e.target.tagName!=='INPUT'){e.preventDefault();tab('Runs');requestAnimationFrame(()=>query.current.focus())}}
+  const key=e=>{if(e.key==='/'&&document.querySelector('main').offsetWidth&&!dialog.current.open&&e.target.tagName!=='INPUT'){e.preventDefault();tab('Runs');requestAnimationFrame(()=>query.current.focus())}}
   window.addEventListener('keydown',key)
   return()=>{stream.close();window.removeEventListener('keydown',key)}
  },[])
@@ -82,8 +85,9 @@ function App(){
  })
  const edges=run.filter(a=>a.parent&&run.some(b=>b.id===a.parent)).map(a=>({id:a.id,source:a.parent,target:a.id,animated:!reduced&&a.id===s.id,style:{stroke:a.id===s.id?'#62d9bd':'#546171',strokeWidth:2}}))
  const shown=runs.filter(r=>(filter==='All'||filter===status(r)||(filter==='Loop'&&r.some(x=>x.loop)))&&(r[0].agent+' '+r[0].run).toLowerCase().includes(q.toLowerCase()))
- return <><header><Layers/><strong>ContextLens</strong><span className="crumb"> /　 Trace explorer</span><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
- <nav>{['Runs','Trace','Inspector'].map(k=><button key={k} className={panel===k?'on':''} onClick={()=>tab(k)}>{k}</button>)}</nav>
+ return <><header><Layers/><strong>ContextLens</strong><div className="workspace">{['Traces','Playground'].map(k=><button key={k} className={k===page?'on':''} onClick={()=>go(k)}>{k}</button>)}</div><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
+ {page==='Playground'&&<Playground inspect={inspect}/>}
+ <div hidden={page!=='Traces'}><nav>{['Runs','Trace','Inspector'].map(k=><button key={k} className={panel===k?'on':''} onClick={()=>tab(k)}>{k}</button>)}</nav>
  <main className={panel}><aside className="list"><div className="row"><h3>Runs</h3><small>{runs.length}</small><section/><button className={'follow '+(!id?'green':'')} onClick={()=>open([{run:''}])} title="Follow newest run"><Radio size={15}/> Follow</button></div>
  <label><Search size={16}/><input ref={query} placeholder="Search runs" value={q} onChange={e=>search(e.target.value)}/><em>/</em></label>
  <div className="filters">{['All','Success','Failed','Loop'].map(k=><button key={k} className={k===filter?'on':''} onClick={()=>change(k)}>{k}</button>)}</div>
@@ -92,7 +96,7 @@ function App(){
  <article><div className="top"><div className="row"><section><h2>{head.agent}</h2><em>#{head.run.slice(0,10)}</em></section>
  <button className="analyze" onClick={()=>dialog.current.showModal()}><Activity size={16}/> Analyze</button>
  <button className="primary" onClick={()=>{select(head.run);if(!playing&&frame===null)seek(0);play(!playing)}}>{playing?<Pause size={14}/>:<Play size={14}/>}{playing?'Pause':frame===null?'Replay':'Resume'}</button></div>
- <div className="totals">{ms(total)} summed　 ·　 {(sum(run,'prompt')+sum(run,'completion')).toLocaleString()} tokens　 ·　 {money(sum(run,'cost'))}</div></div>
+ <div className="totals">{ms(total)} summed　 ·　 {(sum(run,'prompt')+sum(run,'completion')).toLocaleString()} tokens　 ·　 {run.some(a=>a.kind==='llm'&&!a.cost_known&&!a.cost)?'Cost incomplete':money(sum(run,'cost'))}</div></div>
  <div className="graph"><ReactFlow key={head.run+':'+run.length+panel} nodes={nodes} edges={edges} fitView fitViewOptions={{padding:.11,maxZoom:1.18}} minZoom={.05} nodesDraggable={false} nodesConnectable={false} onNodeClick={(_,n)=>open(run,n.id,'Inspector')}><Refit/><Background gap={20} color="#39444f"/><Controls showInteractive={false}/></ReactFlow></div>
  <footer><div className="row"><section><b>Step durations</b></section><em>{ms(elapsed)} / {ms(total)}</em></div>
  <div className="track">{run.map((a,i)=><button className={a.kind} aria-label={'Inspect '+a.name} title={a.name+' · '+ms(a.ms)} key={a.id} style={{flex:total?a.ms:1,opacity:i===focus?1:.42}} onClick={()=>open(run,a.id)} />)}
@@ -108,7 +112,7 @@ function App(){
  </main>
  <dialog ref={dialog}><form onSubmit={analyze}><div className="row"><section><h3>Analyze recorded spans</h3></section><button type="button" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button></div><p>Search the last 2,000 stored steps by agent, tool or status. This local analysis excludes browser demos. Results appear as a new trace.</p>
  <label><Search size={16}/><input name="question" required maxLength={300} defaultValue="failed" placeholder="Agent, tool or status"/></label>
- {err}<button disabled={pending} className="primary">Run analysis <ArrowRight size={16}/></button></form></dialog></>
+ {err}<button disabled={pending} className="primary">Run analysis <ArrowRight size={16}/></button></form></dialog></div></>
 }
 createRoot(document.querySelector('#root')).render(<MotionConfig reducedMotion="user"><App/></MotionConfig>)
 

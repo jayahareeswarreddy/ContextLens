@@ -1,3 +1,4 @@
+httpx>=0.27,<1
 fastapi>=0.128,<1
 uvicorn>=0.35,<1
 opentelemetry-proto>=1.30,<2
