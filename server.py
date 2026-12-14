@@ -189,6 +189,30 @@ def analyze(query:Query,background:BackgroundTasks):
     background.add_task(inspect_runs,run,query.question)
     return {"run":run}
 
+from datetime import datetime, timezone
+
+def aggregate(rows):
+    totals={}
+    for row in rows:
+        s=json.loads(row[0])
+        if s["kind"]!="llm" or s.get("running"):
+            continue
+        day=datetime.fromtimestamp(s["stamp"],timezone.utc).date().isoformat()
+        agent,model=s["agent"],s.get("model") or "Unspecified"
+        g=totals.setdefault((day,agent,model),dict(day=day,agent=agent,model=model,cost=0,tokens=0,calls=0,unknown=0))
+        g["calls"]+=1
+        g["tokens"]+=s["prompt"]+s["completion"]
+        g["cost"]+=s["cost"]
+        if not s["cost"] and not s.get("cost_known"):
+            g["unknown"]+=1
+    return list(totals.values())
+
+@app.get("/api/usage")
+def usage():
+    with closing(db()) as c:
+        q="SELECT data FROM spans WHERE stamp BETWEEN ? AND ?"
+        return aggregate(c.execute(q.replace("?","%s") if pg else q,(time.time()-90*86400,time.time())))
+
 from playground import register
 register(app,Span,save)
 app.mount("/",StaticFiles(directory="dist",html=True))

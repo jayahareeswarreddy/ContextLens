@@ -43,6 +43,7 @@ function Refit(){
  },[fitView])
  return null
 }
+import {Analytics} from './Analytics'
 import {Playground} from './Lab'
 function App(){
  const [page,go]=state('Traces')
@@ -85,7 +86,8 @@ function App(){
  })
  const edges=run.filter(a=>a.parent&&run.some(b=>b.id===a.parent)).map(a=>({id:a.id,source:a.parent,target:a.id,animated:!reduced&&a.id===s.id,style:{stroke:a.id===s.id?'#62d9bd':'#546171',strokeWidth:2}}))
  const shown=runs.filter(r=>(filter==='All'||filter===status(r)||(filter==='Loop'&&r.some(x=>x.loop)))&&(r[0].agent+' '+r[0].run).toLowerCase().includes(q.toLowerCase()))
- return <><header><Layers/><strong>ContextLens</strong><div className="workspace">{['Traces','Playground'].map(k=><button key={k} className={k===page?'on':''} onClick={()=>go(k)}>{k}</button>)}</div><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
+ return <><header><Layers/><strong>ContextLens</strong><div className="workspace">{['Traces','Playground','Analytics'].map(k=><button key={k} className={k===page?'on':''} onClick={()=>go(k)}>{k}</button>)}</div><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
+ {page==='Analytics'&&<Analytics live={live}/>}
  {page==='Playground'&&<Playground inspect={inspect}/>}
  <div hidden={page!=='Traces'}><nav>{['Runs','Trace','Inspector'].map(k=><button key={k} className={panel===k?'on':''} onClick={()=>tab(k)}>{k}</button>)}</nav>
  <main className={panel}><aside className="list"><div className="row"><h3>Runs</h3><small>{runs.length}</small><section/><button className={'follow '+(!id?'green':'')} onClick={()=>open([{run:''}])} title="Follow newest run"><Radio size={15}/> Follow</button></div>

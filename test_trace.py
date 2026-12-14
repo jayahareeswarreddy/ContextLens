@@ -1,4 +1,4 @@
-﻿import unittest, json, os, urllib.request, subprocess, time, tempfile, sys, socket
+import unittest, json, os, urllib.request, subprocess, time, tempfile, sys, socket
 from pathlib import Path
 from contextlens import Trace, ContextLens
 from unittest.mock import patch
@@ -64,6 +64,19 @@ class Tests(unittest.TestCase):
         self.assertNotIn('loop',steps[1])
         self.assertNotIn('hidden',str(steps))
         self.assertEqual(steps[1]['parent'],steps[0]['id'])
+
+    def test_usage(self):
+        t=Trace('pricing',self.url)
+        t.step('llm','A',model='tiny',prompt=17,completion=2,cost=.0008)
+        t.step('llm','B',model='tiny',prompt=2)
+        t.step('llm','C',model='tiny',cost_known=True)
+        t.step('llm','D',model='tiny',running=True)
+        t.step('tool','E',cost=1)
+        with urllib.request.urlopen(self.url+'/api/usage') as r:
+            rows=[a for a in json.load(r) if a['agent']=='pricing']
+        self.assertEqual(len(rows),1)
+        g=rows[0]
+        self.assertEqual((g['calls'],g['tokens'],g['unknown'],g['cost']),(3,21,1,.0008))
 
     def test_otlp(self):
         packet=ExportTraceServiceRequest()

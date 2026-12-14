@@ -91,3 +91,7 @@ The SDK submits data synchronously and propagates errors. Avoid recording sensit
 Open Playground and choose an installed local Ollama model, or set OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY in the server environment and restart. Enter the exact model ID for cloud requests. Local Ollama defaults to http://127.0.0.1:11434 (override OLLAMA_URL). Docker uses host.docker.internal. Only use a trusted local server. Do not expose this app to the network. Each cloud run sends the prompt to the chosen provider and may incur charges.
 
 Responses stream into the browser. Trace text capture is off by default. Optional per-million USD prices estimate input and output costs from reported usage only. Blank means unknown. Stop aborts the browser request but cannot guarantee provider-side cancellation.
+
+## Analytics
+
+Filter completed LLM spans by UTC date, agent and model over the last 90 days. Select a daily bar to filter totals and the breakdown. Positive reported costs and explicit known zero costs count toward totals. Unpriced calls are listed separately. Estimates exclude special pricing such as cache discounts. For manual free calls set cost_known=True.
