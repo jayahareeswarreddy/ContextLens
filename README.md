@@ -113,3 +113,11 @@ For Python agents, call the non-streaming chat endpoint with a stable unique run
     limits = dict(run_id=uuid.uuid4().hex, max_steps=3, max_tokens=4096, max_cost_usd=0.05)
     client.chat.completions.create(model="mock-small", messages=[{"role":"user","content":"Hello"}],
                                    extra_body={"tokenguard":limits})
+
+## RAG evaluation
+
+Select a retrieval trace with an array output or paste a JSON array. Each row has question, retrieved (ranked IDs or objects with doc_id, source or id), relevant (human-labeled IDs) and optional answer and quotes. Example:
+
+    [{"question":"Return window?","retrieved":[{"source":"policy","text":"30 days"}],"relevant":["policy"],"answer":"30 days [policy]","quotes":[{"source":"policy","text":"30 days"}]}]
+
+The browser computes document-level recall, precision over returned IDs, reciprocal rank and binary nDCG at K, then averages per query. Bracketed citations reference literal IDs. Quotes require an exact substring in the attributed document. These diagnostics do not verify semantic correctness. Imported traces prefill the last recorded LLM text for review. Run node --test metrics.test.mjs to verify scoring.

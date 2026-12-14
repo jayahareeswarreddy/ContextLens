@@ -2,7 +2,7 @@ FROM node:24-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-COPY index.html src.jsx style.css Lab.jsx Analytics.jsx Compare.jsx Guard.jsx lab.css ./
+COPY index.html src.jsx style.css Lab.jsx Analytics.jsx Compare.jsx Guard.jsx Rag.jsx metrics.mjs lab.css ./
 RUN npm run build
 FROM python:3.13-slim
 WORKDIR /app
