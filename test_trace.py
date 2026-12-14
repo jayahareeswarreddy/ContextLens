@@ -1,6 +1,7 @@
 ﻿import unittest, json, os, urllib.request, subprocess, time, tempfile, sys, socket
 from pathlib import Path
-from contextlens import Trace
+from contextlens import Trace, ContextLens
+from unittest.mock import patch
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
 
 class Tests(unittest.TestCase):
@@ -28,6 +29,32 @@ class Tests(unittest.TestCase):
 
     def recent(self):
         with urllib.request.urlopen(self.url+'/api/runs') as r: return json.load(r)[0]
+
+    def test_auto_live(self):
+        class Fake:
+            def ask(self,model,messages):
+                return iter([{"choices":[{"delta":{"content":"Hi"}}]},
+                             {"usage":{"prompt_tokens":4,"completion_tokens":1}}])
+        class Module:
+            Client = Fake
+        lens=ContextLens(url=self.url,capture_content=True)
+        self.addCleanup(lens.close)
+        with patch("contextlens_auto.TARGETS",{"fixture":[("mock","Client","ask")]}), patch("contextlens_auto.import_module",return_value=Module):
+            lens.auto_instrument()
+        with lens.run() as uid:
+            stream=Fake().ask("tiny",[{"content":"Hello"}])
+            self.assertTrue(lens.flush())
+            self.assertTrue(self.recent()[0]["running"])
+            self.assertEqual(len(list(stream)),2)
+        self.assertTrue(lens.flush())
+        steps=self.recent()
+        self.assertEqual(len(steps),1)
+        s=steps[0]
+        self.assertEqual((s["run"],s["running"],s["input"],s["output"],s["prompt"]),(uid,False,"Hello","Hi",4))
+        lens.url="http://127.0.0.1:0"
+        self.assertEqual(len(list(Fake().ask("tiny",[]))),2)
+        self.assertTrue(lens.flush())
+        self.assertGreater(lens.dropped,0)
 
     def test_sdk(self):
         t=Trace('test',self.url)

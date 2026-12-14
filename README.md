@@ -4,6 +4,41 @@ Local trace explorer for Python agents. Inspect model messages, tool inputs, ret
 
 ![Trace explorer](preview.png)
 
+## Automatic Python tracing
+
+Start the viewer below. From the repository root, install the SDK into **your agent's Python environment** with `python -m pip install .`. Keep using your existing provider and credentials. To install all four optional clients for testing, use `python -m pip install ".[providers]"`.
+
+```python
+from contextlens import ContextLens
+
+lens = ContextLens(agent="Order assistant")
+print(lens.auto_instrument())  # patch installed providers before creating clients
+
+try:
+    with lens.run() as trace_id:
+        # Put your existing SDK calls here. No credentials are supplied by ContextLens.
+        print(trace_id)
+finally:
+    lens.close()  # after all calls and streams finish, at application shutdown
+```
+
+Use `lens.auto_instrument(["openai"])` to limit process-wide hooks. Outside a run, each call gets its own trace. Open **Follow** in the UI. See [the local example](example_ollama.py) for a complete call.
+
+| Client | Standard calls |
+| --- | --- |
+| OpenAI | chat.completions.create, responses.create |
+| Anthropic | messages.create |
+| Google Gen AI | models.generate_content, models.generate_content_stream |
+| Ollama | chat, generate |
+
+The adapter targets synchronous and asynchronous clients. Consume streams through iteration and close them if stopping early. Stream wrappers forward chunks and update the same span periodically. Provider-specific streaming helpers, raw response modes, tool execution, embeddings and automatic price estimates are outside this release.
+
+Automatic tracing sends model identifiers, durations, token counts when available and exception types. Set `capture_content=True` only with trusted data to include up to 8,192 characters of input and output text. This can include sensitive data. Tool arguments, files and images are not intentionally collected. Manual Trace and OTLP ingestion have separate data policies.
+
+The automatic exporter uses a bounded in-memory queue. Check `lens.dropped` for delivery failures or a full queue. There is no retry or durable buffer. Missing token and cost fields display as zero. Use one active instance per process. Set CONTEXTLENS_URL to point at your local server if using a different port.
+
+To build a wheel, run `python -m pip install build` then `python -m build --wheel -o wheels`. Vite owns dist/, so keep wheels separate.
+
 ## Run locally
 
 With Node 22.12+ and Python 3.13, from this directory in PowerShell:
@@ -20,7 +55,7 @@ Alternatively run docker compose up --build for local PostgreSQL and Redis inste
 
 ## Instrument Python
 
-Copy contextlens.py into your project. Create one Trace per run. Each synchronous step posts one completed span. Handle network errors in your application if the debugger is optional.
+Install the local package as above. Create one Trace per run. Each synchronous step posts one completed span. Handle network errors in your application if the debugger is optional.
 
     from contextlens import Trace
     t = Trace("Research agent")

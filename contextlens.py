@@ -1,6 +1,7 @@
 import json, uuid, os, urllib.request
 import time
 from contextlib import contextmanager
+from contextlens_auto import ContextLens
 
 class Trace:
     def __init__(self,agent,url=None):
