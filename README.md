@@ -121,3 +121,9 @@ Select a retrieval trace with an array output or paste a JSON array. Each row ha
     [{"question":"Return window?","retrieved":[{"source":"policy","text":"30 days"}],"relevant":["policy"],"answer":"30 days [policy]","quotes":[{"source":"policy","text":"30 days"}]}]
 
 The browser computes document-level recall, precision over returned IDs, reciprocal rank and binary nDCG at K, then averages per query. Bracketed citations reference literal IDs. Quotes require an exact substring in the attributed document. These diagnostics do not verify semantic correctness. Imported traces prefill the last recorded LLM text for review. Run node --test metrics.test.mjs to verify scoring.
+
+## Debug assistant
+
+Select a trace and choose Diagnose this run. Local rules identify errors, timeouts, blocks, repeated tools, empty retrievals and the slowest finished step. Preview the exact request before starting an optional model review. It includes step names and model IDs, which may themselves be sensitive. Original input, output and exception strings are excluded. For traces over 40 steps, the request includes up to 20 anomalous steps plus the last 20 steps. Ollama is the default. Selecting a cloud provider sends that metadata to it and can incur fees.
+
+Model suggestions are hypotheses. No code or tool calls are executed by this assistant. Results stream in the browser, and only usage metadata is stored by default. Selecting another trace or leaving Debug aborts its active request.

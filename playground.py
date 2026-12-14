@@ -22,6 +22,7 @@ class Prompt(BaseModel):
     prompt: str = Field(min_length=1, max_length=24000)
     limit: int = Field(default=512, ge=1, le=4096)
     capture: bool = False
+    purpose: str = "playground"
     input_rate: float | None = Field(None, ge=0, le=100000, allow_inf_nan=False)
     output_rate: float | None = Field(None, ge=0, le=100000, allow_inf_nan=False)
 
@@ -75,7 +76,7 @@ def register(app,Span,save):
             raise HTTPException(400,"Configure the provider key on the server first.")
         url,headers,body=payload(p)
         async def events():
-            span=Span(run=uuid.uuid4().hex,id="generation",agent="Playground",kind="llm",
+            span=Span(run=uuid.uuid4().hex,id="generation",agent="Debug assistant" if p.purpose=="debug" else "Playground",kind="llm",
                       name=p.provider,model=p.model,running=True,input=p.prompt if p.capture else None)
             await asyncio.to_thread(save,[span])
             start=time.perf_counter()
@@ -87,6 +88,12 @@ def register(app,Span,save):
                 yield line(run=span.run)
                 async with httpx.AsyncClient(timeout=180,trust_env=False) as client:
                     async with client.stream("POST",url,headers=headers,json=body) as res:
+                        if p.provider=="Ollama" and res.is_error:
+                            raw_error=await res.aread()
+                            if b"requires more system memory" in raw_error:
+                                span.error="Ollama needs more memory. Free RAM or select a smaller installed model."
+                                yield line(done=True,error=span.error,ms=(time.perf_counter()-start)*1000)
+                                return
                         res.raise_for_status()
                         async for raw in res.aiter_lines():
                             if not raw or (p.provider!="Ollama" and not raw.startswith("data:")):

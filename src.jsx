@@ -43,6 +43,7 @@ function Refit(){
  },[fitView])
  return null
 }
+import Debug from './Debug'
 import Rag from './Rag'
 import Guard from './Guard'
 import Compare from './Compare'
@@ -89,7 +90,8 @@ function App(){
  })
  const edges=run.filter(a=>a.parent&&run.some(b=>b.id===a.parent)).map(a=>({id:a.id,source:a.parent,target:a.id,animated:!reduced&&a.id===s.id,style:{stroke:a.id===s.id?'#62d9bd':'#546171',strokeWidth:2}}))
  const shown=runs.filter(r=>(filter==='All'||filter===status(r)||(filter==='Loop'&&r.some(x=>x.loop)))&&(r[0].agent+' '+r[0].run).toLowerCase().includes(q.toLowerCase()))
- return <><header><Layers/><strong>ContextLens</strong><div className="workspace">{['Traces','Playground','Analytics','Compare','Guardrails','RAG eval'].map(k=><button key={k} className={k===page?'on':''} onClick={()=>go(k)}>{k}</button>)}</div><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
+ return <><header><Layers/><strong>ContextLens</strong><div className="workspace">{['Traces','Playground','Analytics','Compare','Guardrails','RAG eval','Debug'].map(k=><button key={k} className={k===page?'on':''} onClick={()=>go(k)}>{k}</button>)}</div><section/><small className={online?'green':''}>{online?'● Live':'Reconnecting…'}</small><a href="/docs" target="_blank"><BookOpen size={15}/> API docs</a></header>
+ {page==='Debug'&&<Debug runs={runs} run={run} inspect={inspect}/>}
  <div hidden={page!=='RAG eval'}><Rag runs={runs}/></div>
  {page==='Guardrails'&&<Guard inspect={inspect}/>}
  {page==='Analytics'&&<Analytics live={live}/>}
@@ -116,6 +118,7 @@ function App(){
  {s.error&&<p className="alert">{s.error}</p>}
  {Object.entries({Type:names[s.kind],Model:s.model,Duration:s.running?'Running':ms(s.ms),'Input tokens':s.prompt,'Output tokens':s.completion,'Cost (USD)':s.cost?money(s.cost):''}).map(([k,v])=>v?<div className="kv" key={k}>{k}<b>{v}</b></div>:null)}
  {[[s.kind==='llm'?'Prompt':'Input',s.input],[s.kind==='retrieval'?'Retrieved documents':'Output',s.output]].map(([k,v])=><div key={k}><h4>{k}</h4><pre>{pretty(v)}</pre></div>)}
+ <button className="analyze" onClick={()=>{select(head.run);go('Debug')}}>Diagnose this run</button>
  <button className="copy" onClick={async()=>{try{await navigator.clipboard.writeText(JSON.stringify(s,null,2));copy('Copied')}catch{copy('Clipboard unavailable')}setTimeout(()=>copy(''),1600)}}><Copy size={14}/>{copied||'Copy span JSON'}</button></motion.div></aside>
  </main>
  <dialog ref={dialog}><form onSubmit={analyze}><div className="row"><section><h3>Analyze recorded spans</h3></section><button type="button" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button></div><p>Search the last 2,000 stored steps by agent, tool or status. This local analysis excludes browser demos. Results appear as a new trace.</p>

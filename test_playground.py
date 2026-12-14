@@ -8,6 +8,21 @@ from server import Span
 from playground import register
 
 class PlaygroundTests(unittest.TestCase):
+    def test_low_memory(self):
+        app=FastAPI()
+        saved=[]
+        register(app,Span,lambda ss:saved.extend(s.model_dump() for s in ss))
+        real=httpx.AsyncClient
+        def factory(**kw):
+            return real(transport=httpx.MockTransport(lambda req:httpx.Response(500,json={"error":"model requires more system memory"})))
+        with patch('playground.httpx.AsyncClient',factory):
+            response=TestClient(app).post('/api/generate',headers={'X-ContextLens':'playground'},
+                json=dict(provider='Ollama',purpose='debug',prompt='private',model='fixture'))
+        self.assertIn("Free RAM",response.text)
+        self.assertEqual(saved[-1]['agent'],'Debug assistant')
+        self.assertFalse(saved[-1]['running'])
+        self.assertIsNone(saved[-1]['input'])
+
     def test_stream(self):
         records=[]
         chunks = {
