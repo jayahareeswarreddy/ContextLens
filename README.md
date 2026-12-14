@@ -1,0 +1,52 @@
+﻿# ContextLens
+
+Local trace explorer for Python agents. Inspect model messages, tool inputs, retrieval results, usage and failures. Replay walks through saved spans without calling any external services.
+
+![Trace explorer](preview.png)
+
+## Run locally
+
+With Node 22.12+ and Python 3.13, from this directory in PowerShell:
+
+    npm.cmd ci
+    npm.cmd run build
+    python -m venv .venv
+    .venv/Scripts/python -m pip install -r requirements.txt
+    .venv/Scripts/python -m uvicorn server:app --port 8765
+
+Open http://127.0.0.1:8765 and select a run. Click nodes to inspect them. In a second terminal run python demo.py to record a local search followed by three simulated timeouts. Run .venv/Scripts/python -m unittest -v for isolated integration tests.
+
+Alternatively run docker compose up --build for local PostgreSQL and Redis instead of SQLite. Stop the existing server first. The Compose credentials are for local development only.
+
+## Instrument Python
+
+Copy contextlens.py into your project. Create one Trace per run. Each synchronous step posts one completed span. Handle network errors in your application if the debugger is optional.
+
+    from contextlens import Trace
+    t = Trace("Research agent")
+    root = t.step("agent", "Question", input="When does support open?")
+    t.step("retrieval", "Search", input="hours", output=[{"source":"hours.md","score":0.9,"text":"9 AM"}], ms=43)
+    t.step("llm", "Reply", model="demo", input="Answer from hours.md", output="9 AM", prompt=80, completion=3, cost=0.0001, ms=250)
+
+The previous step is the default parent. Pass parent=root to branch. Supply actual costs in USD and token counts from your provider. Missing metrics default to zero. Duration sums spans and can double-count nested work. Three consecutive identical tool calls or three repetitions of a two-call sequence trigger a warning, not a stop.
+
+## Integrations and limits
+
+See /docs for JSON ingestion. POST uncompressed OTLP HTTP protobuf to /v1/traces. Maps service.name, gen_ai.request.model, gen_ai.input.messages, gen_ai.output.messages, gen_ai.usage.input_tokens and gen_ai.usage.output_tokens. Use contextlens.kind (agent, retrieval, tool, llm) and contextlens.cost for overrides. The viewer subscribes to /api/events using Server-Sent Events and loads the latest 100 traces after changes. Use a single Uvicorn worker. Click Follow to track the newest trace. The timeline sums step durations, including overlapping work.
+
+Local development only. No authentication or retention policy. Redaction covers common structured secret keys only. Strip sensitive data from prompts, outputs, errors and attributes before sending. SQLite stores traces in runs.db. Demo traces labeled Demo are browser fixtures.
+
+
+
+## Live tracing
+
+With the server running, run python demo.py to populate the local database. In the viewer choose Analyze, enter carrier and start the analysis. It ranks up to 2,000 stored steps by keyword overlap and calculates failures and maximum latency. It uses no external model. Steps are spaced 650 ms apart for readability. The displayed timings exclude that delay.
+
+Instrument real work using the Python context manager. A start event and a completion or failure event update the same span.
+
+    from contextlens import Trace
+    trace = Trace("Document assistant")
+    with trace.span("retrieval", "Search guide", input="shipping") as span:
+        span["output"] = [s for s in ["Express shipping", "Returns"] if "shipping" in s]
+
+The SDK submits data synchronously and propagates errors. Avoid recording sensitive inputs.
