@@ -29,7 +29,13 @@ class Prompt(BaseModel):
 def payload(p):
     body = dict(model=p.model, messages=[dict(role="user",content=p.prompt)],stream=True)
     if p.provider=="Ollama":
-        body.update(options={"num_predict":p.limit},think=False)
+        options={"num_predict":p.limit}
+        # Keep full context for longer requests; avoid a large KV cache for short ones.
+        if len(p.prompt.encode("utf-8")) + p.limit <= 1536:
+            options["num_ctx"]=2048
+        if p.model=="qwen3:8b":
+            options["num_thread"]=min(6,os.cpu_count() or 6)
+        body.update(options=options,think=False,keep_alive="10m")
         return OLLAMA+"/api/chat",{},body
     env,url=CLOUD[p.provider]
     key=os.environ[env]
@@ -81,6 +87,7 @@ def register(app,Span,save):
             await asyncio.to_thread(save,[span])
             start=time.perf_counter()
             incoming=outgoing=None
+            speed=None
             output=""
             last=start
             complete=False
@@ -110,10 +117,12 @@ def register(app,Span,save):
                                 output+=chunk
                                 if p.capture: span.output=output
                                 yield line(text=chunk)
-                            if time.perf_counter()-last>.5:
+                            if time.perf_counter()-last>1.5:
                                 last=time.perf_counter()
                                 span.ms=(last-start)*1000
                                 await asyncio.to_thread(save,[span])
+                            if p.provider=="Ollama" and d.get("eval_duration") and outgoing:
+                                speed=round(outgoing*1e9/d["eval_duration"],1)
                             if d.get("done") or d.get("type")=="message_stop":
                                 complete=True
                                 break
@@ -136,6 +145,6 @@ def register(app,Span,save):
                     span.cost=(incoming*p.input_rate+outgoing*p.output_rate)/1e6
                 span.cost_known=priced
                 save([span])
-            yield line(done=True,error=span.error,ms=span.ms,prompt=incoming,completion=outgoing,
+            yield line(done=True,speed=speed,error=span.error,ms=span.ms,prompt=incoming,completion=outgoing,
                        cost=span.cost if priced else None)
-        return StreamingResponse(events(),media_type="application/x-ndjson",headers={"Cache-Control":"no-store"})
+        return StreamingResponse(events(),media_type="application/x-ndjson",headers={"Cache-Control":"no-store","X-Accel-Buffering":"no"})

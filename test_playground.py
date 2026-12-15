@@ -8,6 +8,16 @@ from server import Span
 from playground import register
 
 class PlaygroundTests(unittest.TestCase):
+    def test_short_prompt_settings(self):
+        from playground import Prompt,payload
+        p=Prompt(provider="Ollama",model="qwen3:8b",prompt="hello")
+        body=payload(p)[2]
+        self.assertEqual(body["options"]["num_ctx"],2048)
+        self.assertEqual(body["keep_alive"],"10m")
+        self.assertLessEqual(body["options"]["num_thread"],6)
+        p.prompt="x"*2000
+        self.assertNotIn("num_ctx",payload(p)[2]["options"])
+
     def test_low_memory(self):
         app=FastAPI()
         saved=[]

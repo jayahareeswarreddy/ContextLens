@@ -20,7 +20,11 @@ export function useRun(){
  async function run(config){
   const ctrl=new AbortController()
   current.current=ctrl
-  set({active:true,text:'',config})
+  const start=performance.now()
+  let first=null,timedOut=false
+  const expire=()=>{timedOut=true;ctrl.abort()}
+  let deadline=setTimeout(expire,90000)
+  set({active:true,text:'',config,start})
   try{
    const res=await fetch('/api/generate',{method:'POST',signal:ctrl.signal,
     headers:{'Content-Type':'application/json','X-ContextLens':'playground'},
@@ -36,13 +40,18 @@ export function useRun(){
     for(const row of rows){
      if(!row)continue
      const d=JSON.parse(row)
+     if(d.text){
+      first??=performance.now()-start
+      clearTimeout(deadline)
+      deadline=setTimeout(expire,45000)
+     }
      if(d.done)done=true
-     set(old=>({...old,...d,text:old.text+(d.text||'')}))
+     set(old=>({...old,...d,first,text:old.text+(d.text||'')}))
     }
    }
    if(!done)throw Error('Stream interrupted')
-  }catch(e){set(old=>({...old,error:ctrl.signal.aborted?'Stopped':e.message}))}
-  finally{set(old=>({...old,active:false}))}
+  }catch(e){set(old=>({...old,error:timedOut?(first==null?'No reply after 90 seconds. Check the provider or try a smaller model.':'Response stalled for 45 seconds. Retry with a shorter prompt.'):ctrl.signal.aborted?'Stopped':e.message}))}
+  finally{clearTimeout(deadline);set(old=>({...old,active:false}))}
  }
  return {result,run,stop:()=>current.current?.abort()}
 }
@@ -59,10 +68,18 @@ export function Settings({cfg,set,providers,disabled}){
  <details><summary>Optional pricing · USD per million tokens</summary><div className="pair">{['input_rate','output_rate'].map(k=><label key={k}>{k==='input_rate'?'Input':'Output'}<input type="number" min="0" step="any" max="100000" placeholder="Unknown" {...bind(k)}/></label>)}</div></details>
  </fieldset>
 }
+function Progress({start,streaming}){
+ const [elapsed,tick]=useState(0)
+ useEffect(()=>{
+  const timer=setInterval(()=>tick(Math.floor((performance.now()-start)/1000)),1000)
+  return()=>clearInterval(timer)
+ },[start])
+ return <small className="green" role="status">{streaming?'Streaming':'Waiting for first token'} · {elapsed}s</small>
+}
 export function Result({r,inspect}){
- return <section className="pane"><div className="row"><section><h3>Response</h3></section>{r.active?<small className="green">Streaming…</small>:r.run&&<button onClick={()=>inspect(r.run)}>View trace <ArrowUpRight size={15}/></button>}</div>
- <p>{r.config?.model}</p>
- <div className="answer">{r.text||(!r.active&&!r.error?'Run a prompt to see the response here.':'')}{r.active&&<motion.i animate={{opacity:[.3,1,.3]}} transition={{repeat:Infinity,duration:1}}/>}</div>
+ return <section className="pane"><div className="row"><section><h3>Response</h3></section>{r.active?<Progress start={r.start} streaming={!!r.text}/>:r.run&&<button onClick={()=>inspect(r.run)}>View trace <ArrowUpRight size={15}/></button>}</div>
+ <p>{r.config?.model}{r.first!=null?' · First token '+(r.first/1000).toFixed(2)+'s':''}{r.speed?' · '+r.speed+' tokens/s':''}</p>
+ <div className="answer">{r.active&&!r.text&&r.config.provider==='Ollama'&&<small>Ollama may need to load the model into memory before it can answer.</small>}{r.text||(!r.active&&!r.error?'Run a prompt to see the response here.':'')}{r.active&&<motion.i animate={{opacity:[.3,1,.3]}} transition={{repeat:Infinity,duration:1}}/>}</div>
  {r.error&&<p className="alert">{r.error}</p>}
  <div className="numbers">{[['Latency',r.ms==null?'—':Math.round(r.ms)+' ms'],['Input',r.prompt??'—'],['Output',r.completion??'—'],['Est. cost',usd(r.cost)]].map(([label,value])=><section key={label}><small>{label}</small><b>{value}</b></section>)}</div></section>
 }
