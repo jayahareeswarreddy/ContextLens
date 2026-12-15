@@ -1,7 +1,7 @@
 import json, uuid, os, urllib.request
 import time
 from contextlib import contextmanager
-from contextlens_auto import ContextLens
+from contextlens_auto import ContextLens, authorize
 
 class Trace:
     def __init__(self,agent,url=None):
@@ -15,6 +15,7 @@ class Trace:
         data=dict(run=self.run,agent=self.agent,id=uid,kind=kind,name=name,
                   parent=fields.pop("parent",self.last),**fields)
         req=urllib.request.Request(self.url+"/api/spans",json.dumps(data).encode(),{"Content-Type":"application/json"})
+        authorize(req)
         with urllib.request.urlopen(req,timeout=5) as r: r.read()
         self.last=uid
         return uid

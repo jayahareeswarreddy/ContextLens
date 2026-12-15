@@ -11,7 +11,7 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTrace
 from google.protobuf.json_format import MessageToDict
 
 app = FastAPI(title="ContextLens")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
+from access import configure
 pg = os.getenv("DATABASE_URL")
 cache = None
 if os.getenv("REDIS_URL"):
@@ -24,11 +24,14 @@ def db():
         return psycopg.connect(pg)
     return sqlite3.connect("runs.db",timeout=10)
 
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=configure(app, db))
+
 with closing(db()) as c:
     c.execute("CREATE TABLE IF NOT EXISTS spans (run TEXT, id TEXT, stamp DOUBLE PRECISION, data TEXT, PRIMARY KEY(run,id))")
     c.commit()
 
 class Span(BaseModel):
+    model_config = {"allow_inf_nan": False}
     run: str = Field(min_length=1,max_length=128)
     id: str
     agent: str

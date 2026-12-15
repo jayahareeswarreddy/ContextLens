@@ -1,0 +1,47 @@
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      LENS_HOST: ${LENS_HOST:?required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      app:
+        condition: service_healthy
+  app:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      CONTEXTLENS_MODE: production
+      LENS_HOST: ${LENS_HOST:?required}
+      LENS_USERS: ${LENS_USERS:?required}
+      LENS_INGEST_KEY: ${LENS_INGEST_KEY:?required}
+      DATABASE_URL: postgresql://lens:${DB_PASSWORD:?required}@db/lens
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/readyz',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lens
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lens"]
+      interval: 5s
+      retries: 10
+volumes:
+  database:
+  certificates:

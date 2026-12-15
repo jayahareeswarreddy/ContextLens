@@ -1,4 +1,4 @@
-﻿# ContextLens
+# ContextLens
 
 Local trace explorer for Python agents. Inspect model messages, tool inputs, retrieval results, usage and failures. Replay walks through saved spans without calling any external services.
 
@@ -69,7 +69,7 @@ The previous step is the default parent. Pass parent=root to branch. Supply actu
 
 See /docs for JSON ingestion. POST uncompressed OTLP HTTP protobuf to /v1/traces. Maps service.name, gen_ai.request.model, gen_ai.input.messages, gen_ai.output.messages, gen_ai.usage.input_tokens and gen_ai.usage.output_tokens. Use contextlens.kind (agent, retrieval, tool, llm) and contextlens.cost for overrides. The viewer subscribes to /api/events using Server-Sent Events and loads the latest 100 traces after changes. Use a single Uvicorn worker. Click Follow to track the newest trace. The timeline sums step durations, including overlapping work.
 
-Local development only. No authentication or retention policy. Redaction covers common structured secret keys only. Strip sensitive data from prompts, outputs, errors and attributes before sending. SQLite stores traces in runs.db. Demo traces labeled Demo are browser fixtures.
+For private team deployments see [Production setup](PRODUCTION.md). The default local mode has no authentication or automatic retention. Redaction covers common structured secret keys only. Strip sensitive data from prompts, outputs, errors and attributes before sending. SQLite stores traces in runs.db. Demo traces labeled Demo are browser fixtures.
 
 
 

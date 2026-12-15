@@ -1,0 +1,36 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci && npm run build && node --test metrics.test.mjs
+      - run: |
+          pip install -r requirements.txt '.[providers]'
+          python -m unittest discover
+          pip wheel --no-deps . -w wheels
+      - name: Test production containers
+        env:
+          COMPOSE_FILE: compose.production.yaml
+          LENS_HOST: lens.example
+        run: |
+          export DB_PASSWORD=$(openssl rand -hex 32)
+          export LENS_USERS="ci:$(openssl rand -hex 32)"
+          export LENS_INGEST_KEY=$(openssl rand -hex 32)
+          docker compose run --rm --no-deps proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker compose up --build --wait --wait-timeout 120 app
+          docker compose exec -T app python - < smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk
+          path: wheels/*.whl

@@ -3,6 +3,15 @@ import atexit
 import inspect
 import json
 import os
+
+
+def authorize(req):
+    key = os.getenv("CONTEXTLENS_API_KEY")
+    if key:
+        if req.type != "https" and req.host.split(":")[0] not in ("localhost", "127.0.0.1"):
+            raise ValueError("Use HTTPS for authenticated trace export")
+        req.add_unredirected_header("Authorization", "Bearer "+key)
+
 import queue
 import threading
 import time
@@ -207,6 +216,7 @@ class ContextLens:
                     return
                 req = urllib.request.Request(self.url+"/api/spans",json.dumps(item).encode(),
                                              {"Content-Type":"application/json"})
+                authorize(req)
                 with urllib.request.urlopen(req,timeout=1) as response:
                     response.read()
             except Exception:
